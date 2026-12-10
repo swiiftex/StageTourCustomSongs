@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/Installer.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/StageTourCustomSongs.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StageTourCustomSongs.Tests/StageTourCustomSongs.Tests.csproj" />
+  </Folder>
+</Solution>

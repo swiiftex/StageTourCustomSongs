@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Builds against the MelonLoader install in the game folder: run the game once with MelonLoader first,
+         so it generates MelonLoader\Il2CppAssemblies. Pass -p:GameDir=... for another install. -->
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <AssemblyName>StageTourCustomSongs</AssemblyName>
+        <RootNamespace>StageTourCustomSongs</RootNamespace>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\STAGE TOUR</GameDir>
+        <MelonDir>$(GameDir)\MelonLoader</MelonDir>
+    </PropertyGroup>
+    <ItemGroup>
+        <Reference Include="$(MelonDir)\net6\MelonLoader.dll" Private="false" />
+        <Reference Include="$(MelonDir)\net6\0Harmony.dll" Private="false" />
+        <Reference Include="$(MelonDir)\net6\Il2CppInterop.Runtime.dll" Private="false" />
+        <Reference Include="$(MelonDir)\net6\Il2CppInterop.Common.dll" Private="false" />
+        <Reference Include="$(MelonDir)\Il2CppAssemblies\*.dll" Private="false" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The setup program. .NET Framework 4.8 ships with Windows, so the exe runs with nothing else installed.
+         It carries the mod inside it: build src\StageTourCustomSongs.csproj in Release first (build-release.ps1 does both). -->
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net48</TargetFramework>
+        <UseWindowsForms>true</UseWindowsForms>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <AssemblyName>StageTourCustomSongsSetup</AssemblyName>
+        <RootNamespace>StageTourCustomSongs.Installer</RootNamespace>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <Version>0.1.0</Version>
+        <Product>Stage Tour Custom Songs</Product>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <Reference Include="System.IO.Compression" />
+        <Reference Include="System.IO.Compression.FileSystem" />
+        <Compile Include="..\src\Library\ModSettings.cs" Link="ModSettings.cs" />
+        <EmbeddedResource Include="..\src\bin\Release\net6.0\StageTourCustomSongs.dll" LogicalName="StageTourCustomSongs.dll" />
+    </ItemGroup>
+</Project>
