@@ -63,6 +63,15 @@ public sealed class CustomSongsMod : MelonMod
             return;
         }
 
+        try
+        {
+            LibraryNavigation.Install();
+        }
+        catch (Exception e)
+        {
+            Log.Error("Holding orange to skip song list sections is off: " + e);
+        }
+
         Log.Msg("Custom songs are for offline play only. They are hidden in online rooms and never submitted online.");
         if (_settings.SongFolders.Count == 0) Log.Warning($"No song folders are set: add SongFolder lines to {settingsPath}.");
         else Log.Msg("Song folders: " + string.Join("; ", _settings.SongFolders));
@@ -71,6 +80,7 @@ public sealed class CustomSongsMod : MelonMod
     public override void OnUpdate()
     {
         while (CustomSongAudio.Log.TryDequeue(out var line)) Log.Msg("Song event: " + line);
+        SearchBar.Tick();
         if (_failed) return;
 
         try

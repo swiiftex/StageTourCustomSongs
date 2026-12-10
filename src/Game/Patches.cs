@@ -91,3 +91,21 @@ internal static class TopTenPopulatePatch
         return false;
     }
 }
+
+// ---- The song search bar: run the search again when the game rebuilds the list. ----
+
+[HarmonyPatch(typeof(MusicLibrary), nameof(MusicLibrary.RefreshSongList))]
+internal static class SearchAfterRefresh
+{
+    private static void Postfix(MusicLibrary __instance)
+    {
+        try
+        {
+            SearchBar.ListRefreshed(__instance);
+        }
+        catch (Exception e)
+        {
+            CustomSongsMod.Log.Warning("Could not search the refreshed song list: " + e.Message);
+        }
+    }
+}

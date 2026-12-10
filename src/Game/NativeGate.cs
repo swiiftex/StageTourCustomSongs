@@ -66,6 +66,20 @@ internal static unsafe class NativeGate
     public static void SkipWhilePlayingCustom<T>(MethodBase method, GateSkip skip) where T : Delegate
         => Install<T>(method, GateCode.SkipWhileFlag((long)PlayingCustomFlag, skip), IntPtr.Zero);
 
+    /// <summary>
+    /// Sends every call of <paramref name="method"/> to <paramref name="detour"/>, a delegate with the method's native
+    /// signature, and returns a delegate that calls the game's original. The detour must catch its own exceptions.
+    /// </summary>
+    public static T Detour<T>(MethodBase method, T detour) where T : Delegate
+    {
+        var hook = new NativeHook<T>(MethodPointer(method), Marshal.GetFunctionPointerForDelegate(detour));
+        hook.Attach();
+        if (hook.TrampolineHandle == IntPtr.Zero) throw new InvalidOperationException($"no trampoline for {method.DeclaringType?.Name}.{method.Name}");
+        KeepAlive.Add(hook);
+        KeepAlive.Add(detour);
+        return Marshal.GetDelegateForFunctionPointer<T>(hook.TrampolineHandle);
+    }
+
     /// <summary>The native code of a method Il2CppInterop generated a wrapper for.</summary>
     private static IntPtr MethodPointer(MethodBase generated)
     {

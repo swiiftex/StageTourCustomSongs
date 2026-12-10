@@ -36,6 +36,8 @@ Install [MelonLoader 0.7.3](https://github.com/LavaGang/MelonLoader/releases/tag
 - **Sort menu**: two switches at the bottom of the music library's sort and filter menu.
   - **Official songs only** hides custom songs.
   - **Playable by all players** shows only songs that have a part for every player's chosen instrument.
+- **Search bar** above the song list. Press **Ctrl+F** or **F3**, or click the bar, and type part of a song title or artist; the list narrows as you type. **Enter** keeps the results, **Escape** clears the search. While you type, the keyboard doesn't move the menus.
+- **Skip sections**: in the song list, hold **orange** and press up or down to jump to the previous or next section (letter, artist, genre and so on, depending on the sort). A quick tap of orange still switches to the next instrument, when you let go.
 
 Vocals aren't supported yet. Songs the mod can't use are listed with a reason in `MelonLoader\Latest.log`.
 
