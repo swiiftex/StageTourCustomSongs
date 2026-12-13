@@ -13,6 +13,8 @@
         <Version>0.1.0</Version>
         <Product>Stage Tour Custom Songs</Product>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <!-- No debug symbols: they would put the build machine's folder path in the released EXE. -->
+        <DebugType>none</DebugType>
     </PropertyGroup>
     <ItemGroup>
         <Reference Include="System.IO.Compression" />

@@ -9,6 +9,8 @@
         <AssemblyName>StageTourCustomSongs</AssemblyName>
         <RootNamespace>StageTourCustomSongs</RootNamespace>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <!-- No debug symbols: they would put the build machine's folder path in the released DLL. -->
+        <DebugType>none</DebugType>
         <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\STAGE TOUR</GameDir>
         <MelonDir>$(GameDir)\MelonLoader</MelonDir>
     </PropertyGroup>
