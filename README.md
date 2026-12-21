@@ -31,7 +31,7 @@ Install [MelonLoader 0.7.3](https://github.com/LavaGang/MelonLoader/releases/tag
   - Each song is playable on both drums and pro drums. On plain drums, the game turns cymbals into toms itself.
 - **Difficulty ratings** for each part are worked out with the game's own maths.
 - **Lighting**: charts with venue lighting cues drive the venue's lights.
-- **Audio**: `.ogg`, `.mp3` and `.wav` stems. Songs with only `.opus`, `.flac` or `.m4a` audio are skipped for now.
+- **Audio**: `.ogg`, `.mp3`, `.wav`, `.flac`, `.opus` and `.m4a` stems. Opus is decoded with the copy of libopus that comes with the game, and `.m4a` with Windows' own decoder, so nothing extra is installed.
 - **Album art** from `album.png` or `album.jpg`.
 - **Sort menu**: two switches at the bottom of the music library's sort and filter menu.
   - **Official songs only** hides custom songs.

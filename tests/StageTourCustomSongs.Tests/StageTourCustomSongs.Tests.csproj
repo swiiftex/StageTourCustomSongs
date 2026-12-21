@@ -17,6 +17,10 @@
         <Compile Include="..\..\src\Game\GateCode.cs" Link="Game\GateCode.cs" />
         <Compile Include="..\..\src\Library\*.cs" Link="Library\%(Filename)%(Extension)" />
         <Compile Include="..\..\src\Audio\StemFiles.cs" Link="Audio\StemFiles.cs" />
+        <Compile Include="..\..\src\Audio\Decoding\*.cs" Link="Audio\Decoding\%(Filename)%(Extension)" />
         <Compile Include="..\..\installer\GameFolder.cs" Link="Installer\GameFolder.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

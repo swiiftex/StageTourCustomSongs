@@ -2,13 +2,16 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using StageTourCustomSongs.Audio.Decoding;
 
 namespace StageTourCustomSongs.Audio;
 
 /// <summary>
 /// The FMOD sounds for one playthrough of a custom song, one per stem. A stem with one file streams it; a stem
-/// with several (drums_1 to drums_4, vocals_1 and vocals_2) is decoded and mixed into one sample first.
+/// with several (drums_1 to drums_4, vocals_1 and vocals_2) is mixed: into one sample first when FMOD decodes all
+/// its files, or as it plays when some are .opus or .m4a, which the mod decodes itself (<see cref="ReaderStreams"/>).
 /// The song event asks for a stem again each time it restarts its instruments (seeking, the count-in), and hands
 /// the old sound back: every request gets a sound, a fresh stream or the shared sample, as the game's own songs do.
 /// </summary>
@@ -19,6 +22,8 @@ internal sealed unsafe class StemSounds : IDisposable
     private readonly Dictionary<Stem, string> _files = new();
     private readonly Dictionary<Stem, IntPtr> _spare = new();
     private readonly Dictionary<Stem, IntPtr> _samples = new();
+    private readonly Dictionary<Stem, Func<PcmReader>> _readers = new();
+    private readonly List<(IntPtr Sound, IntPtr Data, uint Bytes)> _mixSources = new();
     private readonly HashSet<IntPtr> _streams = new();
     private readonly Dictionary<Stem, int> _requests = new();
     private bool _disposed;
@@ -40,7 +45,12 @@ internal sealed unsafe class StemSounds : IDisposable
             if ((excludedMask & (1u << (int)stem)) != 0) continue;
             try
             {
-                if (paths.Count == 1)
+                if (paths.Any(PcmReader.Decodes))
+                {
+                    set._readers[stem] = set.ReaderFactory(paths, log);
+                    set._spare[stem] = set.OpenReader(stem);
+                }
+                else if (paths.Count == 1)
                 {
                     // Opened now so a bad file shows up here; later requests open their own stream.
                     set._spare[stem] = Fmod.OpenStream(core, paths[0]);
@@ -70,8 +80,9 @@ internal sealed unsafe class StemSounds : IDisposable
             if (_samples.TryGetValue(stem, out var sample)) return sample;
             if (!_spare.Remove(stem, out var stream))
             {
-                if (!_files.TryGetValue(stem, out var path)) return IntPtr.Zero;
-                stream = Fmod.OpenStream(_core, path);
+                if (_readers.ContainsKey(stem)) stream = OpenReader(stem);
+                else if (_files.TryGetValue(stem, out var path)) stream = Fmod.OpenStream(_core, path);
+                else return IntPtr.Zero;
             }
 
             _streams.Add(stream);
@@ -84,7 +95,7 @@ internal sealed unsafe class StemSounds : IDisposable
     {
         lock (_gate)
         {
-            if (_streams.Remove(sound)) Fmod.FMOD_Sound_Release(sound);
+            if (_streams.Remove(sound)) ReaderStreams.Release(sound);
         }
     }
 
@@ -94,13 +105,76 @@ internal sealed unsafe class StemSounds : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
-            foreach (var sound in _spare.Values) Fmod.FMOD_Sound_Release(sound);
-            foreach (var sound in _streams) Fmod.FMOD_Sound_Release(sound);
+            foreach (var sound in _spare.Values) ReaderStreams.Release(sound);
+            foreach (var sound in _streams) ReaderStreams.Release(sound);
             foreach (var sound in _samples.Values) Fmod.FMOD_Sound_Release(sound);
+            // After the streams: their mix readers read these samples.
+            foreach (var (sound, data, bytes) in _mixSources)
+            {
+                Fmod.FMOD_Sound_Unlock(sound, data, IntPtr.Zero, bytes, 0);
+                Fmod.FMOD_Sound_Release(sound);
+            }
+
             _spare.Clear();
             _streams.Clear();
             _samples.Clear();
+            _mixSources.Clear();
         }
+    }
+
+    private IntPtr OpenReader(Stem stem) => ReaderStreams.Open(_core, _readers[stem](), stem.ToString());
+
+    /// <summary>
+    /// Makes a new reader for the stem on each call. Files FMOD can decode are decoded once, here, and shared;
+    /// files at another sample rate than the first are left out of a mix, as in <see cref="Mix"/>.
+    /// </summary>
+    private Func<PcmReader> ReaderFactory(List<string> paths, Action<string> log)
+    {
+        if (paths.Count == 1) return () => PcmReader.Open(paths[0]);
+
+        var sources = new List<Func<PcmReader>>();
+        int? rate = null;
+        foreach (var path in paths)
+        {
+            Func<PcmReader> open;
+            int fileRate;
+            if (PcmReader.Decodes(path))
+            {
+                using var probe = PcmReader.Open(path);
+                fileRate = probe.SampleRate;
+                open = () => PcmReader.Open(path);
+            }
+            else
+            {
+                var sound = Fmod.Decode(_core, path);
+                Fmod.FMOD_Sound_GetFormat(sound, out _, out var format, out var channels, out _);
+                Fmod.FMOD_Sound_GetDefaults(sound, out var frequency, out _);
+                Fmod.FMOD_Sound_GetLength(sound, out var bytes, Fmod.TimePcmBytes);
+                if (Fmod.FMOD_Sound_Lock(sound, 0, bytes, out var data, out _, out var locked, out _) != Fmod.OK)
+                {
+                    Fmod.FMOD_Sound_Release(sound);
+                    log($"skipped {Path.GetFileName(path)}: its decoded audio could not be read");
+                    continue;
+                }
+
+                _mixSources.Add((sound, data, locked));
+                fileRate = (int)frequency;
+                open = () => new FmodSampleReader((byte*)data, locked, format, channels, fileRate);
+                open().Dispose(); // checks the format now rather than during playback
+            }
+
+            rate ??= fileRate;
+            if (fileRate != rate)
+            {
+                log($"skipped {Path.GetFileName(path)} at {fileRate} Hz in a {rate} Hz mix");
+                continue;
+            }
+
+            sources.Add(open);
+        }
+
+        if (sources.Count == 0) throw new InvalidOperationException("none of its files could be decoded");
+        return () => new MixReader(sources.Select(open => open()).ToArray());
     }
 
     private static IntPtr Mix(IntPtr core, List<string> paths, Action<string> log)
@@ -114,7 +188,7 @@ internal sealed unsafe class StemSounds : IDisposable
                 Fmod.FMOD_Sound_GetFormat(sound, out _, out var format, out var channels, out _);
                 Fmod.FMOD_Sound_GetDefaults(sound, out var rate, out _);
                 Fmod.FMOD_Sound_GetLength(sound, out var bytes, Fmod.TimePcmBytes);
-                if (format != Fmod.FormatPcm16 && format != Fmod.FormatPcmFloat || channels < 1 || channels > 2)
+                if (Fmod.BytesPerSample(format) == 0 || channels < 1 || channels > 2)
                 {
                     log($"skipped {Path.GetFileName(path)}: unsupported decoded format {format} with {channels} channels");
                     Fmod.FMOD_Sound_Release(sound);
@@ -129,7 +203,7 @@ internal sealed unsafe class StemSounds : IDisposable
             long frames = 0;
             foreach (var s in sources)
             {
-                if (s.Rate == outRate) frames = Math.Max(frames, s.Bytes / (s.Channels * (s.Format == Fmod.FormatPcm16 ? 2 : 4)));
+                if (s.Rate == outRate) frames = Math.Max(frames, s.Bytes / (s.Channels * Fmod.BytesPerSample(s.Format)));
             }
 
             var mix = new int[frames * 2];
@@ -144,11 +218,10 @@ internal sealed unsafe class StemSounds : IDisposable
                 Fmod.Check(Fmod.FMOD_Sound_Lock(s.Sound, 0, s.Bytes, out var p1, out var p2, out var l1, out var l2), "read decoded audio");
                 try
                 {
-                    var sampleBytes = s.Format == Fmod.FormatPcm16 ? 2 : 4;
-                    var count = (long)l1 / sampleBytes;
+                    var count = (long)l1 / Fmod.BytesPerSample(s.Format);
                     for (long i = 0; i < count; i++)
                     {
-                        var v = s.Format == Fmod.FormatPcm16 ? ((short*)p1)[i] : (int)(Math.Clamp(((float*)p1)[i], -1f, 1f) * 32767f);
+                        var v = (int)(Math.Clamp(Fmod.SampleAt((byte*)p1, s.Format, i), -1f, 1f) * 32767f);
                         if (s.Channels == 2) mix[i] += v;
                         else { mix[2 * i] += v; mix[2 * i + 1] += v; }
                     }

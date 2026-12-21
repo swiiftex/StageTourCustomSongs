@@ -14,7 +14,7 @@ using StageTourCustomSongs.Library;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-[assembly: MelonInfo(typeof(StageTourCustomSongs.Game.CustomSongsMod), "Stage Tour Custom Songs", "0.1.0", "swiift")]
+[assembly: MelonInfo(typeof(StageTourCustomSongs.Game.CustomSongsMod), "Stage Tour Custom Songs", "0.2.0", "swiift")]
 [assembly: MelonGame("RedOctane Games", "Stage Tour")]
 
 namespace StageTourCustomSongs.Game;

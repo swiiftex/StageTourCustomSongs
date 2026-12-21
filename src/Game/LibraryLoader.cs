@@ -123,7 +123,7 @@ internal sealed class LibraryLoader
                 if (why is null)
                 {
                     stems = StemFiles.Find(folder, out var unplayable);
-                    if (stems.Count == 0) why = unplayable.Count > 0 ? "audio the mod cannot play yet (opus, flac or m4a)" : "no audio files";
+                    if (stems.Count == 0) why = unplayable.Count > 0 ? "audio the mod cannot play (aac, wma or aiff)" : "no audio files";
                 }
 
                 ready = new Ready(prepared, wasCached, stems, why);

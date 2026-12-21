@@ -22,8 +22,11 @@ public enum Stem
 /// <summary>Finds a custom song's audio files and sorts them into the game's stems.</summary>
 public static class StemFiles
 {
-    /// <summary>Formats the game's FMOD can decode. Opus needs a decoder the mod does not have yet.</summary>
-    public static readonly string[] Playable = { ".ogg", ".mp3", ".wav" };
+    /// <summary>
+    /// Audio formats songs can use: the first four the game's FMOD plays itself, .opus and .m4a the mod decodes
+    /// (see <see cref="Decoding.PcmReader"/>).
+    /// </summary>
+    public static readonly string[] Playable = { ".ogg", ".mp3", ".wav", ".flac", ".opus", ".m4a" };
 
     private static readonly Dictionary<string, Stem> Names = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -57,7 +60,7 @@ public static class StemFiles
                 if (!stems.TryGetValue(stem, out var list)) stems[stem] = list = new List<string>();
                 list.Add(file);
             }
-            else if (ext is ".opus" or ".flac" or ".m4a")
+            else if (ext is ".aac" or ".wma" or ".aiff" or ".aif")
             {
                 unplayable.Add(Path.GetFileName(file));
             }
